@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Yadnesh — Creative Developer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300&family=Outfit:wght@200;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#06070d;
+  --bg2:#0b0d17;
+  --gold:#c9a84c;
+  --gold2:#e8c97a;
+  --teal:#00e5c0;
+  --violet:#7c5cbf;
+  --text:#e8eaf2;
+  --muted:#525870;
+  --faint:rgba(255,255,255,0.03);
+  --border:rgba(255,255,255,0.06);
+}
+html{scroll-behavior:auto;}/* We handle smooth scroll manually */
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Outfit',sans-serif;font-weight:400;
+  overflow-x:hidden;cursor:none;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── Cursor ── */
+#cur,#cur-r{position:fixed;pointer-events:none;z-index:9999;border-radius:50%;transform:translate(-50%,-50%);will-change:transform;}
+#cur{width:8px;height:8px;background:var(--gold);transition:width .18s,height .18s,background .25s;mix-blend-mode:screen;}
+#cur-r{width:32px;height:32px;border:1px solid rgba(201,168,76,.4);z-index:9998;transition:width .22s,height .22s,border-color .25s;}
+
+/* ── Fixed 3D canvas ── */
+#c3d{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;will-change:transform;}
+
+/* ── Vignette ── */
+.vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 80% 80% at 50% 50%,transparent 20%,rgba(6,7,13,.9) 80%);}
+
+/* ── Nav ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  padding:2rem 6vw;display:flex;justify-content:space-between;align-items:center;
+}
+nav::after{content:'';position:absolute;bottom:0;left:6vw;right:6vw;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.2),transparent);}
+.logo{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.5rem;letter-spacing:.2em;color:var(--text);text-decoration:none;}
+.logo span{color:var(--gold);}
+.nav-r{display:flex;gap:3rem;align-items:center;}
+.nav-links{display:flex;gap:2.8rem;list-style:none;}
+.nav-links a{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-decoration:none;transition:color .3s;font-weight:500;}
+.nav-links a:hover{color:var(--gold);}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:.6;}
+
+/* ── Sections ── */
+section{position:relative;z-index:10;min-height:100vh;display:flex;align-items:center;}
+
+/* ── HERO ── */
+#hero{flex-direction:column;justify-content:center;text-align:center;padding:0 5vw;gap:0;}
+.h-eyebrow{
+  font-size:.68rem;letter-spacing:.5em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:2.2rem;
+  opacity:0;transform:translateY(16px);
+}
+.h-name{
+  font-family:'Cormorant Garamond',serif;font-weight:300;
+  font-size:clamp(4.5rem,14vw,13rem);line-height:.85;
+  letter-spacing:.06em;margin-bottom:1.2rem;
+  opacity:0;transform:translateY(30px);
+  background:linear-gradient(160deg,#fff 20%,var(--gold2) 55%,var(--gold) 80%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.h-italic{
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:300;
+  font-size:clamp(1rem,2.2vw,1.6rem);color:rgba(255,255,255,.35);
+  letter-spacing:.12em;margin-bottom:3rem;
+  opacity:0;transform:translateY(20px);
+}
+.h-desc{
+  max-width:420px;font-size:.93rem;color:var(--muted);line-height:2;
+  margin-bottom:3.5rem;font-weight:200;
+  opacity:0;transform:translateY(20px);
+}
+.h-cta{
+  display:inline-flex;align-items:center;gap:.8rem;
+  padding:1rem 2.8rem;border:1px solid rgba(201,168,76,.25);border-radius:2px;
+  color:var(--text);text-decoration:none;font-size:.76rem;
+  letter-spacing:.2em;text-transform:uppercase;font-weight:500;
+  opacity:0;transform:translateY(20px);
+  transition:background .35s,border-color .35s,box-shadow .35s;
+  position:relative;overflow:hidden;
+}
+.h-cta::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(201,168,76,.08),transparent);opacity:0;transition:opacity .35s;}
+.h-cta:hover{border-color:rgba(201,168,76,.55);box-shadow:0 0 40px rgba(201,168,76,.12);}
+.h-cta:hover::before{opacity:1;}
+.scroll-ind{
+  position:absolute;bottom:2.8rem;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:.8rem;
+  opacity:0;
+}
+.scroll-ind span{font-size:.6rem;letter-spacing:.35em;text-transform:uppercase;color:var(--muted);}
+.scroll-line{width:1px;height:48px;background:linear-gradient(to bottom,var(--gold),transparent);animation:sl 2.2s ease-in-out infinite;}
+@keyframes sl{0%{transform:scaleY(0);transform-origin:top;}50%{transform:scaleY(1);transform-origin:top;}51%{transform:scaleY(1);transform-origin:bottom;}100%{transform:scaleY(0);transform-origin:bottom;}}
+
+/* ── PARTICLE SPHERE SECTION ── */
+#p-sphere-sec{
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:12vh 5vw;text-align:center;gap:0;
+  background:linear-gradient(180deg,transparent,rgba(11,13,23,.6),transparent);
+}
+.sec-label{font-size:.65rem;letter-spacing:.45em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;}
+.sec-rule{width:40px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:0 auto 2rem;}
+.sec-title{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:clamp(2.4rem,5vw,4.5rem);line-height:.95;letter-spacing:.04em;margin-bottom:.8rem;}
+.sec-sub{font-size:.85rem;color:var(--muted);line-height:1.9;max-width:400px;font-weight:200;}
+#psphere-wrap{width:min(460px,86vw);height:min(460px,86vw);margin:3rem auto 1rem;position:relative;}
+#psphere-cv{width:100%;height:100%;display:block;}
+.p-hint{font-size:.65rem;letter-spacing:.3em;text-transform:uppercase;color:var(--teal);opacity:.5;margin-top:.6rem;animation:ph 3s ease-in-out infinite;}
+@keyframes ph{0%,100%{opacity:.3;}50%{opacity:.7;}}
+
+/* ── POKEMON PARTICLE SECTION ── */
+#p-poke-sec{
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:12vh 5vw;text-align:center;gap:0;
+}
+#ppoke-wrap{width:min(500px,90vw);height:min(420px,75vw);margin:3rem auto 1rem;position:relative;}
+#ppoke-cv{width:100%;height:100%;display:block;}
+
+/* ── ABOUT ── */
+#about{padding:0 8vw;background:linear-gradient(180deg,transparent,rgba(11,13,23,.5),transparent);}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:8vw;align-items:center;width:100%;}
+.about-num{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:min(20rem,30vw);color:rgba(201,168,76,.05);line-height:1;user-select:none;text-align:right;}
+.about-text .sec-label{text-align:left;}
+.about-text .sec-rule{margin:0 0 2rem;}
+.about-heading{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:clamp(2.5rem,4vw,4rem);line-height:1;letter-spacing:.03em;margin-bottom:2rem;}
+.about-heading em{font-style:italic;color:var(--gold);}
+.about-body{font-size:.9rem;color:var(--muted);line-height:2.1;font-weight:200;margin-bottom:1.4rem;}
+
+/* ── SKILLS ── */
+#skills{flex-direction:column;padding:12vh 8vw;gap:5rem;}
+.skills-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:1px solid var(--border);width:100%;}
+.sk{
+  padding:3rem 2.5rem;border-right:1px solid var(--border);
+  position:relative;overflow:hidden;
+  transition:background .4s;
+}
+.sk:last-child{border-right:none;}
+.sk::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);transform:scaleX(0);transition:transform .5s cubic-bezier(.23,1,.32,1);}
+.sk:hover{background:rgba(201,168,76,.025);}
+.sk:hover::before{transform:scaleX(1);}
+.sk-n{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:4rem;color:rgba(201,168,76,.12);line-height:1;margin-bottom:1.5rem;}
+.sk-title{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;font-weight:500;margin-bottom:1rem;color:var(--text);}
+.sk-body{font-size:.83rem;color:var(--muted);line-height:1.9;font-weight:200;}
+
+/* ── CONTACT ── */
+#contact{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 5vw;gap:2.5rem;}
+.cta-head{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:clamp(3.5rem,9vw,9rem);line-height:.88;letter-spacing:.04em;}
+.cta-head .g{background:linear-gradient(135deg,var(--gold2),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.cta-sub{font-size:.88rem;color:var(--muted);max-width:380px;line-height:2;font-weight:200;}
+.btn-gold{
+  display:inline-flex;align-items:center;gap:.8rem;
+  padding:1.1rem 3.2rem;background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border-radius:2px;color:#06070d;font-family:'Outfit',sans-serif;
+  font-weight:500;font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;
+  text-decoration:none;transition:transform .3s,box-shadow .3s;
+}
+.btn-gold:hover{transform:translateY(-3px);box-shadow:0 16px 50px rgba(201,168,76,.3);}
+
+/* ── Footer ── */
+footer{position:relative;z-index:10;padding:2.5rem 8vw;display:flex;justify-content:space-between;align-items:center;}
+footer::before{content:'';position:absolute;top:0;left:8vw;right:8vw;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.15),transparent);}
+footer p{font-size:.72rem;color:var(--muted);letter-spacing:.1em;}
+
+/* ── Reveal class ── */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .85s cubic-bezier(.23,1,.32,1),transform .85s cubic-bezier(.23,1,.32,1);}
+.rv.in{opacity:1;transform:translateY(0);}
+.rv-d1{transition-delay:.1s;}.rv-d2{transition-delay:.22s;}.rv-d3{transition-delay:.34s;}.rv-d4{transition-delay:.46s;}
+
+/* ── Grain ── */
+body::after{content:'';position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.018;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");background-size:160px;}
+
+/* ── Divider line ── */
+.gold-rule{width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.15),transparent);position:relative;z-index:10;margin:0;}
+
+@media(max-width:768px){
+  .nav-links{display:none;}.nav-dot{display:none;}
+  .about-grid{grid-template-columns:1fr;}.about-num{display:none;}
+  .skills-row{grid-template-columns:1fr;}.sk{border-right:none;border-bottom:1px solid var(--border);}
+  #ppoke-wrap{height:min(340px,70vw);}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-r"></div>
+<div id="c3d"></div>
+<div class="vig"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="logo" href="#">YAD<span>.</span>NESH</a>
+  <div class="nav-r">
+    <ul class="nav-links">
+      <li><a href="#about">Story</a></li>
+      <li><a href="#p-sphere-sec">Universe</a></li>
+      <li><a href="#p-poke-sec">Creatures</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <div class="nav-dot"></div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <p class="h-eyebrow">Creative Developer &amp; Digital Artist</p>
+  <h1 class="h-name">YADNESH</h1>
+  <p class="h-italic">Where mathematics meets magic</p>
+  <p class="h-desc">I build immersive digital experiences at the frontier of WebGL, motion design, and creative code.</p>
+  <a class="h-cta" href="#about">Discover my work</a>
+  <div class="scroll-ind">
+    <div class="scroll-line"></div>
+    <span>Scroll to explore</span>
+  </div>
+</section>
+
+<div class="gold-rule"></div>
+
+<!-- PARTICLE SPHERE -->
+<section id="p-sphere-sec">
+  <p class="sec-label rv">Interactive Universe</p>
+  <div class="sec-rule rv rv-d1"></div>
+  <h2 class="sec-title rv rv-d2">Touch the Cosmos</h2>
+  <p class="sec-sub rv rv-d3">1,800 particles assembled into a perfect sphere. Hover to scatter them into stardust.</p>
+  <div id="psphere-wrap" class="rv rv-d2">
+    <canvas id="psphere-cv"></canvas>
+  </div>
+  <p class="p-hint rv rv-d3">&#x25B2; Hover &amp; move to shatter &middot; Leave to reform</p>
+</section>
+
+<div class="gold-rule"></div>
+
+<!-- POKEMON PARTICLE -->
+<section id="p-poke-sec">
+  <p class="sec-label rv">Particle Creature</p>
+  <div class="sec-rule rv rv-d1"></div>
+  <h2 class="sec-title rv rv-d2">The Particle Beast</h2>
+  <p class="sec-sub rv rv-d3">A legendary creature sculpted from light. Hover to watch it dissolve — then witness its rebirth.</p>
+  <div id="ppoke-wrap" class="rv rv-d2">
+    <canvas id="ppoke-cv"></canvas>
+  </div>
+  <p class="p-hint rv rv-d3">&#x25B2; Hover to shatter &middot; Move away to reform</p>
+</section>
+
+<div class="gold-rule"></div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-grid">
+    <div class="about-num rv">01</div>
+    <div class="about-text">
+      <p class="sec-label rv">The story</p>
+      <div class="sec-rule rv rv-d1"></div>
+      <h2 class="about-heading rv rv-d2">Born to<br/><em>create.</em></h2>
+      <p class="about-body rv rv-d3">I believe the web is the most powerful canvas humanity has ever made. Every pixel is an opportunity — to surprise, to delight, to make someone lean forward and whisper "how did they do that?"</p>
+      <p class="about-body rv rv-d4">My work lives at the intersection of mathematics and emotion. Three.js, GSAP, raw curiosity, and an obsession with craft are my tools.</p>
+    </div>
+  </div>
+</section>
+
+<div class="gold-rule"></div>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="rv" style="width:100%">
+    <p class="sec-label">Capabilities</p>
+    <div class="sec-rule" style="margin:0 0 2rem;"></div>
+    <h2 class="sec-title" style="margin-bottom:4rem;">What I bring</h2>
+  </div>
+  <div class="skills-row" style="width:100%">
+    <div class="sk rv">
+      <div class="sk-n">01</div>
+      <div class="sk-title">3D &amp; WebGL</div>
+      <p class="sk-body">Three.js, custom shaders, particle systems, and real-time rendering that transforms browsers into living worlds.</p>
+    </div>
+    <div class="sk rv rv-d2">
+      <div class="sk-n">02</div>
+      <div class="sk-title">Motion Design</div>
+      <p class="sk-body">GSAP-powered scroll narratives, physics animations, and micro-interactions with precision timing.</p>
+    </div>
+    <div class="sk rv rv-d3">
+      <div class="sk-n">03</div>
+      <div class="sk-title">Creative Dev</div>
+      <p class="sk-body">Turning wild creative visions into clean, performant, production-ready code deployable anywhere.</p>
+    </div>
+  </div>
+</section>
+
+<div class="gold-rule"></div>
+
+<!-- CONTACT -->
+<section id="contact">
+  <h2 class="cta-head rv">Let's<br/>build <span class="g">together.</span></h2>
+  <p class="cta-sub rv rv-d2">Have a vision? A wild idea? Something the internet hasn't seen yet? I want to hear it.</p>
+  <a class="btn-gold rv rv-d3" href="mailto:yadnesh@example.com">Say Hello &rarr;</a>
+</section>
+
+<footer>
+  <p>&copy; 2026 Yadnesh</p>
+  <p>Crafted with Three.js &middot; GSAP &middot; Pure passion</p>
+</footer>
+
+<script>
+/* ════════════════════════════════════════════════════
+   CURSOR — pure JS, no library
+════════════════════════════════════════════════════ */
+const CUR=document.getElementById('cur'),CURR=document.getElementById('cur-r');
+let cmx=0,cmy=0,crx=0,cry=0;
+document.addEventListener('mousemove',e=>{
+  cmx=e.clientX;cmy=e.clientY;
+  CUR.style.left=cmx+'px';CUR.style.top=cmy+'px';
+});
+(function curLoop(){
+  crx+=(cmx-crx)*.11;cry+=(cmy-cry)*.11;
+  CURR.style.left=crx+'px';CURR.style.top=cry+'px';
+  requestAnimationFrame(curLoop);
+})();
+document.querySelectorAll('a,button,.sk,.sk-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{CUR.style.width='16px';CUR.style.height='16px';CURR.style.width='52px';CURR.style.height='52px';CURR.style.borderColor='rgba(201,168,76,.7)';});
+  el.addEventListener('mouseleave',()=>{CUR.style.width='8px';CUR.style.height='8px';CURR.style.width='32px';CURR.style.height='32px';CURR.style.borderColor='rgba(201,168,76,.4)';});
+});
+
+/* ════════════════════════════════════════════════════
+   THREE.JS MAIN SCENE — optimised
+════════════════════════════════════════════════════ */
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));// cap at 1.5x for perf
+renderer.setSize(innerWidth,innerHeight);
+document.getElementById('c3d').appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,200);
+cam.position.set(0,0,7);
+
+// Lights — reduced count for performance
+const al=new THREE.AmbientLight(0xc9a84c,.12);scene.add(al);
+const pl1=new THREE.PointLight(0xc9a84c,5,25);scene.add(pl1);
+const pl2=new THREE.PointLight(0x00e5c0,3,20);pl2.position.set(-4,-2,3);scene.add(pl2);
+const pl3=new THREE.PointLight(0x7c5cbf,2.5,18);pl3.position.set(0,-4,2);scene.add(pl3);
+
+// Main crystal — icosahedron with vertex displacement
+const iGeo=new THREE.IcosahedronGeometry(1.5,3);
+const iPos=iGeo.attributes.position;
+for(let i=0;i<iPos.count;i++){
+  const x=iPos.getX(i),y=iPos.getY(i),z=iPos.getZ(i);
+  const l=Math.sqrt(x*x+y*y+z*z);
+  const nx=x/l,ny=y/l,nz=z/l;
+  const d=.06*(Math.sin(nx*9+ny*4)*Math.cos(nz*7)+Math.sin(ny*5-nz*3)*.5);
+  iPos.setXYZ(i,x+nx*d,y+ny*d,z+nz*d);
+}
+iGeo.computeVertexNormals();
+
+const iMat=new THREE.MeshPhongMaterial({
+  color:0x030810,emissive:0x0a1520,
+  specular:0xc9a84c,shininess:220,
+  transparent:true,opacity:.94
+});
+const iMesh=new THREE.Mesh(iGeo,iMat);
+scene.add(iMesh);
+
+// Wire shell
+const wMesh=new THREE.Mesh(iGeo.clone(),new THREE.MeshBasicMaterial({color:0xc9a84c,wireframe:true,transparent:true,opacity:.055}));
+wMesh.scale.setScalar(1.012);
+scene.add(wMesh);
+
+// Outer glow ring
+const gRing=new THREE.Mesh(
+  new THREE.TorusGeometry(2.2,.004,8,120),
+  new THREE.MeshBasicMaterial({color:0xc9a84c,transparent:true,opacity:.18})
+);
+gRing.rotation.x=Math.PI/2.3;
+scene.add(gRing);
+
+const gRing2=new THREE.Mesh(
+  new THREE.TorusGeometry(2.8,.003,8,120),
+  new THREE.MeshBasicMaterial({color:0x00e5c0,transparent:true,opacity:.1})
+);
+gRing2.rotation.x=Math.PI/1.6;gRing2.rotation.z=Math.PI/4;
+scene.add(gRing2);
+
+// Small orbiting octahedron
+const ocMesh=new THREE.Mesh(
+  new THREE.OctahedronGeometry(.55,1),
+  new THREE.MeshPhongMaterial({color:0x080018,emissive:0x150030,specular:0x7c5cbf,shininess:180,transparent:true,opacity:.85})
+);
+scene.add(ocMesh);
+
+// Background star field — static, no rotation needed
+const starGeo=new THREE.BufferGeometry();
+const starPos=new Float32Array(2500*3);
+for(let i=0;i<2500*3;i++)starPos[i]=(Math.random()-.5)*50;
+starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
+scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xd4b96a,size:.015,transparent:true,opacity:.25})));
+
+// Mouse & scroll
+let smx=0,smy=0,stx=0,sty=0,scrollFrac=0;
+document.addEventListener('mousemove',e=>{smx=(e.clientX/innerWidth-.5)*2;smy=-(e.clientY/innerHeight-.5)*2;});
+
+// Throttled scroll
+let lastScroll=0;
+window.addEventListener('scroll',()=>{
+  const now=performance.now();
+  if(now-lastScroll>16){lastScroll=now;scrollFrac=scrollY/(document.body.scrollHeight-innerHeight+1);}
+},{passive:true});
+
+window.addEventListener('resize',()=>{
+  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+},{passive:true});
+
+// Smooth camera targets
+let camZt=7,camYt=0,camZ=7,camY=0;
+let t3=0;
+function mainLoop(){
+  requestAnimationFrame(mainLoop);
+  t3+=.008;
+  stx+=(smx-stx)*.028;sty+=(smy-sty)*.028;
+
+  // Camera drift — lerp to target (smooth)
+  camZt=7-scrollFrac*2.5;camYt=scrollFrac*-1.8;
+  camZ+=(camZt-camZ)*.04;camY+=(camYt-camY)*.04;
+  cam.position.z=camZ;cam.position.y=camY;
+
+  // Crystal rotation — mouse + time
+  iMesh.rotation.x=t3*.22+sty*.45;
+  iMesh.rotation.y=t3*.35+stx*.45;
+  iMesh.rotation.z=Math.sin(t3*.18)*.12;
+  wMesh.rotation.copy(iMesh.rotation);
+
+  // Pulse
+  const p=1+Math.sin(t3*1.6)*.035+Math.cos(t3*2.4)*.015;
+  iMesh.scale.setScalar(p);wMesh.scale.setScalar(p*1.012);
+
+  // Emissive hue shift — slow, subtle
+  iMat.emissive.setHSL((t3*.02)%1,.6,.035+Math.sin(t3*.8)*.015);
+
+  // Rings
+  gRing.rotation.z=t3*.15;gRing2.rotation.z=-t3*.1;
+
+  // Orbiting octahedron
+  ocMesh.position.x=Math.cos(t3*.45)*2.6;
+  ocMesh.position.y=Math.sin(t3*.32)*1.3;
+  ocMesh.position.z=Math.sin(t3*.6)*.7;
+  ocMesh.rotation.x=t3*.7;ocMesh.rotation.y=t3*.9;
+
+  // Lights orbit — slow
+  pl1.position.x=Math.cos(t3*.4)*6;pl1.position.z=Math.sin(t3*.4)*6;pl1.position.y=Math.sin(t3*.25)*3;
+  pl2.position.x=Math.cos(t3*.3+2)*5;pl2.position.y=Math.sin(t3*.35)*3;
+
+  renderer.render(scene,cam);
+}
+mainLoop();
+
+/* ════════════════════════════════════════════════════
+   HERO ENTRANCE ANIMATION (pure JS, no GSAP needed for this)
+════════════════════════════════════════════════════ */
+function animIn(el,delay){
+  el.style.transition=`opacity .9s cubic-bezier(.23,1,.32,1) ${delay}s, transform .9s cubic-bezier(.23,1,.32,1) ${delay}s`;
+  setTimeout(()=>{el.style.opacity='1';el.style.transform='translateY(0)';},50);
+}
+animIn(document.querySelector('.h-eyebrow'),.3);
+animIn(document.querySelector('.h-name'),.55);
+animIn(document.querySelector('.h-italic'),.75);
+animIn(document.querySelector('.h-desc'),.92);
+animIn(document.querySelector('.h-cta'),1.08);
+setTimeout(()=>{document.querySelector('.scroll-ind').style.opacity='1';},1600);
+
+/* ════════════════════════════════════════════════════
+   INTERSECTION OBSERVER REVEALS — smooth, no layout jank
+════════════════════════════════════════════════════ */
+const revealObs=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');revealObs.unobserve(e.target);}});
+},{threshold:.15,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.rv').forEach(el=>revealObs.observe(el));
+
+/* ════════════════════════════════════════════════════
+   PARTICLE SPHERE — 2D Canvas, spring physics
+════════════════════════════════════════════════════ */
+(function(){
+  const cv=document.getElementById('psphere-cv');
+  const ctx=cv.getContext('2d');
+  const wrap=document.getElementById('psphere-wrap');
+
+  function resize(){cv.width=wrap.offsetWidth;cv.height=wrap.offsetHeight;}
+  resize();window.addEventListener('resize',()=>{resize();build();},{passive:true});
+
+  const NP=1800;
+  let pts=[];
+  let hov=false,hx=0,hy=0;
+
+  function build(){
+    const cx=cv.width/2,cy=cv.height/2;
+    const r=Math.min(cv.width,cv.height)*.36;
+    const phi=Math.PI*(3-Math.sqrt(5));
+    pts=Array.from({length:NP},(_,i)=>{
+      const y=1-(i/(NP-1))*2,rad=Math.sqrt(1-y*y)*r,theta=phi*i;
+      const ox=cx+Math.cos(theta)*rad,oy=cy+y*r;
+      return {
+        x:cx+(Math.random()-.5)*cv.width*.6,
+        y:cy+(Math.random()-.5)*cv.height*.6,
+        ox,oy,ex:ox,ey:oy,
+        vx:0,vy:0,exploded:false,
+        sz:.5+Math.random()*.7,
+        hue:170+Math.random()*40,// teal-cyan
+        a:0
+      };
+    });
+  }
+  build();
+
+  wrap.addEventListener('mouseenter',()=>hov=true);
+  wrap.addEventListener('mouseleave',()=>hov=false);
+  wrap.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();hx=e.clientX-r.left;hy=e.clientY-r.top;});
+
+  let phaseT=0;
+  function loop(){
+    requestAnimationFrame(loop);
+    ctx.clearRect(0,0,cv.width,cv.height);
+    phaseT+=.012;
+
+    // Subtle background glow
+    const g=ctx.createRadialGradient(cv.width/2,cv.height/2,0,cv.width/2,cv.height/2,cv.width*.4);
+    g.addColorStop(0,'rgba(0,229,192,.04)');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+
+    for(let i=0;i<pts.length;i++){
+      const p=pts[i];
+      // Gentle breathing offset on resting position
+      const bx=p.ox+Math.sin(phaseT+i*.003)*1.2;
+      const by=p.oy+Math.cos(phaseT+i*.004)*.8;
+
+      if(hov){
+        const dx=p.ox-hx,dy=p.oy-hy,d=Math.sqrt(dx*dx+dy*dy);
+        const radius=110;
+        if(d<radius){
+          const f=(1-d/radius)*22,ang=Math.atan2(dy,dx);
+          p.ex=p.ox+Math.cos(ang)*f*(1.3+Math.random()*.5);
+          p.ey=p.oy+Math.sin(ang)*f*(1.3+Math.random()*.5);
+          p.ex+=(Math.random()-.5)*f*3;
+          p.ey+=(Math.random()-.5)*f*3;
+          p.exploded=true;
+        } else {p.exploded=false;}
+      } else {p.exploded=false;}
+
+      const tx=p.exploded?p.ex:bx,ty=p.exploded?p.ey:by;
+      const sp=p.exploded?.048:.072,dp=p.exploded?.8:.86;
+      p.vx=(p.vx+(tx-p.x)*sp)*dp;
+      p.vy=(p.vy+(ty-p.y)*sp)*dp;
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.a<1)p.a=Math.min(1,p.a+.012);
+
+      const spd=Math.sqrt(p.vx*p.vx+p.vy*p.vy);
+      const br=Math.min(1,spd*.25);
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.sz*(1+br*.5),0,Math.PI*2);
+      ctx.fillStyle=`hsla(${p.hue},90%,${58+br*32}%,${p.a*(p.exploded?.6:.9)})`;
+      ctx.fill();
+      if(spd>1.2){
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*4,p.y-p.vy*4);
+        ctx.strokeStyle=`hsla(${p.hue},90%,70%,${p.a*.15})`;
+        ctx.lineWidth=p.sz*.5;ctx.stroke();
+      }
+    }
+  }
+  loop();
+})();
+
+/* ════════════════════════════════════════════════════
+   POKEMON / CREATURE PARTICLE — Pikachu silhouette dot-matrix
+════════════════════════════════════════════════════ */
+(function(){
+  const cv=document.getElementById('ppoke-cv');
+  const ctx=cv.getContext('2d');
+  const wrap=document.getElementById('ppoke-wrap');
+
+  function resize(){cv.width=wrap.offsetWidth;cv.height=wrap.offsetHeight;}
+  resize();
+
+  /* Pikachu silhouette as a simplified path polygon (normalized 0-1) */
+  /* Drawn as filled shape on offscreen canvas, then sampled for particle positions */
+  function getPikachuPoints(W,H){
+    const offscreen=document.createElement('canvas');
+    offscreen.width=W;offscreen.height=H;
+    const oc=offscreen.getContext('2d');
+
+    // Scale factor
+    const sx=W*.78,sy=H*.82;
+    const ox=W*.11,oy=H*.09;
+
+    oc.fillStyle='#fff';
+    oc.beginPath();
+
+    // Body (rounded rectangle-ish)
+    oc.ellipse(ox+sx*.5,oy+sy*.68,sx*.28,sy*.26,0,0,Math.PI*2);
+    oc.fill();
+
+    // Head
+    oc.beginPath();
+    oc.ellipse(ox+sx*.5,oy+sy*.38,sx*.26,sy*.24,0,0,Math.PI*2);
+    oc.fill();
+
+    // Left ear (pointed)
+    oc.beginPath();
+    oc.moveTo(ox+sx*.3,oy+sy*.2);
+    oc.lineTo(ox+sx*.22,oy+sy*.0);
+    oc.lineTo(ox+sx*.14,oy+sy*.22);
+    oc.closePath();oc.fill();
+
+    // Right ear (pointed)
+    oc.beginPath();
+    oc.moveTo(ox+sx*.7,oy+sy*.2);
+    oc.lineTo(ox+sx*.78,oy+sy*.0);
+    oc.lineTo(ox+sx*.86,oy+sy*.22);
+    oc.closePath();oc.fill();
+
+    // Tail
+    oc.beginPath();
+    oc.moveTo(ox+sx*.78,oy+sy*.58);
+    oc.lineTo(ox+sx*.98,oy+sy*.45);
+    oc.lineTo(ox+sx*.95,oy+sy*.38);
+    oc.lineTo(ox+sx*.85,oy+sy*.5);
+    oc.lineTo(ox+sx*.92,oy+sy*.3);
+    oc.lineTo(ox+sx*.82,oy+sy*.28);
+    oc.lineTo(ox+sx*.76,oy+sy*.5);
+    oc.closePath();oc.fill();
+
+    // Left arm
+    oc.beginPath();
+    oc.ellipse(ox+sx*.22,oy+sy*.62,sx*.09,sy*.07,-.4,0,Math.PI*2);
+    oc.fill();
+
+    // Right arm
+    oc.beginPath();
+    oc.ellipse(ox+sx*.78,oy+sy*.62,sx*.09,sy*.07,.4,0,Math.PI*2);
+    oc.fill();
+
+    // Left leg
+    oc.beginPath();
+    oc.ellipse(ox+sx*.38,oy+sy*.9,sx*.1,sy*.08,.1,0,Math.PI*2);
+    oc.fill();
+
+    // Right leg
+    oc.beginPath();
+    oc.ellipse(ox+sx*.62,oy+sy*.9,sx*.1,sy*.08,-.1,0,Math.PI*2);
+    oc.fill();
+
+    // Sample points from the white silhouette
+    const imgData=oc.getImageData(0,0,W,H).data;
+    const pts=[];
+    const step=4;
+    for(let y=0;y<H;y+=step){
+      for(let x=0;x<W;x+=step){
+        const idx=(y*W+x)*4;
+        if(imgData[idx+3]>128){
+          pts.push({ox:x+Math.random()*step,oy:y+Math.random()*step});
+        }
+      }
+    }
+    return pts;
+  }
+
+  let targets=[];
+  let parts=[];
+  let hov=false,hx=0,hy=0;
+
+  function build(){
+    targets=getPikachuPoints(cv.width,cv.height);
+    // Subsample to ~1600 max for performance
+    const max=Math.min(targets.length,1600);
+    const step=Math.max(1,Math.floor(targets.length/max));
+    const selected=targets.filter((_,i)=>i%step===0).slice(0,max);
+
+    const cx=cv.width/2,cy=cv.height/2;
+    parts=selected.map((t,i)=>{
+      // Determine color by position — yellow body, black ear tips
+      const earTip=t.oy<cv.height*.18&&(t.ox<cv.width*.25||t.ox>cv.width*.75);
+      const cheek=(t.ox<cv.width*.28||t.ox>cv.width*.72)&&t.oy>cv.height*.4&&t.oy<cv.height*.55;
+      let hue=earTip?0:cheek?350:50; // black ear tips, red cheeks, yellow body
+      let sat=earTip?0:cheek?90:95;
+      let light=earTip?10:cheek?60:62;
+      return {
+        x:cx+(Math.random()-.5)*cv.width,
+        y:cy+(Math.random()-.5)*cv.height,
+        ox:t.ox,oy:t.oy,
+        ex:t.ox,ey:t.oy,
+        vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,
+        exploded:false,
+        sz:.7+Math.random()*.8,
+        hue,sat,light,
+        a:0,
+      };
+    });
+  }
+  build();
+  window.addEventListener('resize',()=>{resize();build();},{passive:true});
+
+  wrap.addEventListener('mouseenter',()=>hov=true);
+  wrap.addEventListener('mouseleave',()=>hov=false);
+  wrap.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();hx=e.clientX-r.left;hy=e.clientY-r.top;});
+  wrap.addEventListener('touchmove',e=>{e.preventDefault();const r=cv.getBoundingClientRect();hx=e.touches[0].clientX-r.left;hy=e.touches[0].clientY-r.top;hov=true;},{passive:false});
+  wrap.addEventListener('touchend',()=>hov=false);
+
+  let phaseT=0;
+  function loop(){
+    requestAnimationFrame(loop);
+    ctx.clearRect(0,0,cv.width,cv.height);
+    phaseT+=.01;
+
+    // Subtle background aura
+    const g=ctx.createRadialGradient(cv.width/2,cv.height*.55,0,cv.width/2,cv.height*.55,cv.width*.42);
+    g.addColorStop(0,'rgba(201,168,76,.05)');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+
+    for(let i=0;i<parts.length;i++){
+      const p=parts[i];
+
+      // Gentle floating on resting
+      const bx=p.ox+Math.sin(phaseT+i*.005)*1.5;
+      const by=p.oy+Math.cos(phaseT*1.1+i*.004)*1.0;
+
+      if(hov){
+        const dx=p.ox-hx,dy=p.oy-hy,d=Math.sqrt(dx*dx+dy*dy);
+        const radius=120;
+        if(d<radius){
+          const f=(1-d/radius)*28,ang=Math.atan2(dy,dx);
+          // Explosive scatter
+          p.ex=p.ox+Math.cos(ang)*f*(1.5+Math.random()*.8);
+          p.ey=p.oy+Math.sin(ang)*f*(1.5+Math.random()*.8);
+          p.ex+=(Math.random()-.5)*f*3.5;
+          p.ey+=(Math.random()-.5)*f*3.5;
+          p.exploded=true;
+        } else {p.exploded=false;}
+      } else {p.exploded=false;}
+
+      const tx=p.exploded?p.ex:bx,ty=p.exploded?p.ey:by;
+      // Smooth spring — tuned for snappy explode, smooth reform
+      const spring=p.exploded?.042:.068;
+      const damp=p.exploded?.78:.84;
+      p.vx=(p.vx+(tx-p.x)*spring)*damp;
+      p.vy=(p.vy+(ty-p.y)*spring)*damp;
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.a<1)p.a=Math.min(1,p.a+.01);
+
+      const spd=Math.sqrt(p.vx*p.vx+p.vy*p.vy);
+      const br=Math.min(1,spd*.22);
+      const finalLight=p.light+br*30;
+      const finalA=p.a*(p.exploded?.55:.95);
+
+      // Draw
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.sz*(1+br*.4),0,Math.PI*2);
+      ctx.fillStyle=`hsla(${p.hue},${p.sat}%,${finalLight}%,${finalA})`;
+      ctx.fill();
+
+      // Motion trail
+      if(spd>1.5){
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*4,p.y-p.vy*4);
+        ctx.strokeStyle=`hsla(${p.hue},${p.sat}%,${p.light+20}%,${p.a*.12})`;
+        ctx.lineWidth=p.sz*.45;ctx.stroke();
+      }
+    }
+  }
+  loop();
+})();
+</script>
+</body>
+</html>
